@@ -1,0 +1,64 @@
+
+# Build output
+bin/
+obj/
+publish/
+[Bb]uild/
+[Dd]ebug/
+[Rr]elease/
+
+# .NET generated files
+*.dll
+*.exe
+*.pdb
+*.cache
+*.log
+
+# IDE - VS Code
+.vscode/
+*.code-workspace
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+
+# NuGet
+.nuget/
+packages/
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# Test results
+TestResults/
+coverage/
+
+# Database files (local development)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Secrets and environment variables
+.env
+.env.*
+!.env.example
+secrets.json
+
+# Publish artifacts
+*.zip
+*.msix
+*.appx
