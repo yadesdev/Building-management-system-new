@@ -1,22 +1,311 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:BuildingManagementSystem.ViewModels"
+        xmlns:models="using:BuildingManagementSystem.Models"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="820"
         x:Class="BuildingManagementSystem.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Title="BuildingManagementSystem">
+        Title="{Binding BuildingName}"
+        MinWidth="1000" MinHeight="700">
 
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
+    <Window.Styles>
+        <Style Selector="TextBlock.page-title">
+            <Setter Property="FontSize" Value="25" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="18" />
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="Margin" Value="0,4,0,10" />
+            <Setter Property="MinHeight" Value="36" />
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="Margin" Value="0,4,8,4" />
+            <Setter Property="MinHeight" Value="36" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+    </Window.Styles>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Padding="22,14" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                    <TextBlock Text="{Binding BuildingName}" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock Text="Building operations, made simple" Classes="muted" FontSize="12" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Sign out" Command="{Binding SignOutCommand}"
+                        IsVisible="{Binding IsAuthenticated}" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
 
+        <Grid Grid.Row="1" Margin="24" IsVisible="{Binding ShowAuthentication}">
+            <Border Classes="card" MaxWidth="440" Padding="32" HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding AuthHeading}" Classes="page-title" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding AuthDescription}" Classes="muted" Margin="0,0,0,14" />
+                    <TextBlock Text="Username" Classes="field-label" />
+                    <TextBox Text="{Binding Username}" Watermark="Enter username" />
+                    <TextBlock Text="Password" Classes="field-label" />
+                    <TextBox Text="{Binding Password}" PasswordChar="●" Watermark="Enter password" />
+                    <StackPanel IsVisible="{Binding IsSetupMode}">
+                        <TextBlock Text="Confirm password" Classes="field-label" />
+                        <TextBox Text="{Binding ConfirmPassword}" PasswordChar="●" Watermark="Confirm password" />
+                    </StackPanel>
+                    <Button Content="Create administrator account" Command="{Binding CreateAdministratorCommand}"
+                            IsVisible="{Binding IsSetupMode}" HorizontalAlignment="Stretch" />
+                    <Button Content="Sign in" Command="{Binding SignInCommand}"
+                            IsVisible="{Binding ShowSignIn}"
+                            HorizontalAlignment="Stretch" />
+                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <TabControl Grid.Row="1" Margin="20" IsVisible="{Binding IsAuthenticated}">
+            <TabItem Header="Dashboard">
+                <ScrollViewer>
+                    <StackPanel Margin="12" Spacing="16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel>
+                                <TextBlock Text="Building overview" Classes="page-title" />
+                                <TextBlock Text="A real-time summary of offices and rental activity." Classes="muted" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}"
+                                    VerticalAlignment="Center" />
+                        </Grid>
+                        <UniformGrid Columns="4" Rows="2" Margin="0,2">
+                            <Border Classes="card" Margin="0,0,12,12">
+                                <StackPanel><TextBlock Text="Total offices" Classes="muted" /><TextBlock Text="{Binding Dashboard.TotalOffices}" FontSize="28" FontWeight="Bold" /></StackPanel>
+                            </Border>
+                            <Border Classes="card" Margin="0,0,12,12">
+                                <StackPanel><TextBlock Text="Occupied" Classes="muted" /><TextBlock Text="{Binding Dashboard.OccupiedOffices}" FontSize="28" FontWeight="Bold" /></StackPanel>
+                            </Border>
+                            <Border Classes="card" Margin="0,0,12,12">
+                                <StackPanel><TextBlock Text="Vacant" Classes="muted" /><TextBlock Text="{Binding Dashboard.VacantOffices}" FontSize="28" FontWeight="Bold" /></StackPanel>
+                            </Border>
+                            <Border Classes="card" Margin="0,0,0,12">
+                                <StackPanel><TextBlock Text="Occupancy rate" Classes="muted" /><TextBlock Text="{Binding Dashboard.OccupancyRate, StringFormat={}{0:0.0}%}" FontSize="28" FontWeight="Bold" /></StackPanel>
+                            </Border>
+                            <Border Classes="card" Margin="0,0,12,0">
+                                <StackPanel><TextBlock Text="Monthly rent" Classes="muted" /><TextBlock Text="{Binding Dashboard.MonthlyRent, StringFormat={}{0:N2}}" FontSize="24" FontWeight="SemiBold" /></StackPanel>
+                            </Border>
+                            <Border Classes="card" Margin="0,0,12,0">
+                                <StackPanel><TextBlock Text="Monthly VAT" Classes="muted" /><TextBlock Text="{Binding Dashboard.MonthlyVat, StringFormat={}{0:N2}}" FontSize="24" FontWeight="SemiBold" /></StackPanel>
+                            </Border>
+                            <Border Classes="card" Margin="0,0,12,0">
+                                <StackPanel><TextBlock Text="Contract value" Classes="muted" /><TextBlock Text="{Binding Dashboard.ContractValue, StringFormat={}{0:N2}}" FontSize="24" FontWeight="SemiBold" /></StackPanel>
+                            </Border>
+                            <Border Classes="card">
+                                <StackPanel><TextBlock Text="Collected this month" Classes="muted" /><TextBlock Text="{Binding Dashboard.PaymentsCollected, StringFormat={}{0:N2}}" FontSize="24" FontWeight="SemiBold" /></StackPanel>
+                            </Border>
+                        </UniformGrid>
+                        <Border Classes="card">
+                            <StackPanel>
+                                <TextBlock Text="Needs attention" Classes="section-title" />
+                                <TextBlock Text="{Binding Dashboard.AttentionCount, StringFormat={}{0} occupied offices have an expired/soon-to-expire agreement or overdue rent.}"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="Open the Offices tab and choose “Needs attention” to review them."
+                                           Classes="muted" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Offices &amp; tenants">
+                <Grid ColumnDefinitions="340,*" Margin="8">
+                    <Border Grid.Column="0" Classes="card" Margin="0,0,12,0">
+                        <Grid RowDefinitions="Auto,Auto,*">
+                            <TextBlock Text="Office directory" Classes="section-title" />
+                            <StackPanel Grid.Row="1" Spacing="4">
+                                <TextBox Text="{Binding SearchText}" Watermark="Search code, block, floor, tenant" />
+                                <ComboBox ItemsSource="{Binding FilterOptions}" SelectedItem="{Binding Filter}" />
+                                <Button Content="+ Add office" Command="{Binding NewOfficeCommand}" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <ListBox Grid.Row="2" ItemsSource="{Binding Offices}" SelectedItem="{Binding SelectedOffice}"
+                                     Margin="0,10,0,0" BorderThickness="0">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:Office">
+                                        <Border Padding="10" Margin="0,2" CornerRadius="6"
+                                                Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                                            <StackPanel Spacing="3">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="11" />
+                                                </Grid>
+                                                <TextBlock Text="{Binding CurrentTenant.Name, FallbackValue='Vacant'}" Classes="muted" FontSize="12" />
+                                                <TextBlock Text="{Binding MonthlyRent, StringFormat={}{0:N2} monthly}"
+                                                           Classes="muted" FontSize="12" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer Grid.Column="1">
+                        <StackPanel Spacing="14" Margin="4">
+                            <Border Classes="card">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding OfficeEditorHeading}" Classes="section-title" />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                        <StackPanel>
+                                            <TextBlock Text="Office name / code" Classes="field-label" />
+                                            <TextBox Text="{Binding OfficeCode}" Watermark="e.g. A-101" />
+                                            <TextBlock Text="Block" Classes="field-label" />
+                                            <TextBox Text="{Binding OfficeBlock}" Watermark="Optional" />
+                                            <TextBlock Text="Floor" Classes="field-label" />
+                                            <TextBox Text="{Binding OfficeFloor}" Watermark="Optional" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="Area (m²)" Classes="field-label" />
+                                            <TextBox Text="{Binding OfficeArea}" Watermark="e.g. 85" />
+                                            <TextBlock Text="Monthly rent" Classes="field-label" />
+                                            <TextBox Text="{Binding MonthlyRent}" Watermark="e.g. 1200" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <CheckBox IsChecked="{Binding VatEnabled}" VerticalAlignment="Center" />
+                                                <TextBlock Text="VAT enabled" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock Text="VAT rate (%)" Classes="field-label" />
+                                            <TextBox Text="{Binding VatRate}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Notes" Classes="field-label" />
+                                    <TextBox Text="{Binding OfficeNotes}" AcceptsReturn="True" MinHeight="72"
+                                             TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Save office" Command="{Binding SaveOfficeCommand}" />
+                                        <Button Content="Delete office" Command="{Binding DeleteOfficeCommand}"
+                                                IsEnabled="{Binding HasSelectedOffice}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="card">
+                                <StackPanel>
+                                    <TextBlock Text="Tenant &amp; agreement" Classes="section-title" />
+                                    <TextBlock Text="{Binding SelectedTenantSummary}" Classes="muted" Margin="0,0,0,8" />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                        <StackPanel>
+                                            <TextBlock Text="Tenant name" Classes="field-label" />
+                                            <TextBox Text="{Binding TenantName}" Watermark="Full name" />
+                                            <TextBlock Text="Phone" Classes="field-label" />
+                                            <TextBox Text="{Binding TenantPhone}" />
+                                            <TextBlock Text="Email" Classes="field-label" />
+                                            <TextBox Text="{Binding TenantEmail}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="Identity / registration no." Classes="field-label" />
+                                            <TextBox Text="{Binding TenantIdentityNumber}" />
+                                            <TextBlock Text="Agreement start (YYYY-MM-DD)" Classes="field-label" />
+                                            <TextBox Text="{Binding AgreementStartDate}" />
+                                            <TextBlock Text="Agreement end (YYYY-MM-DD)" Classes="field-label" />
+                                            <TextBox Text="{Binding AgreementEndDate}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Notes" Classes="field-label" />
+                                    <TextBox Text="{Binding TenantNotes}" AcceptsReturn="True" MinHeight="56"
+                                             TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Save / renew agreement" Command="{Binding SaveTenantCommand}"
+                                                IsEnabled="{Binding HasSelectedOffice}" />
+                                        <Button Content="Mark tenant removed" Command="{Binding RemoveTenantCommand}"
+                                                IsEnabled="{Binding HasCurrentTenant}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="card">
+                                <StackPanel>
+                                    <TextBlock Text="Record payment" Classes="section-title" />
+                                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                                        <StackPanel>
+                                            <TextBlock Text="Amount" Classes="field-label" />
+                                            <TextBox Text="{Binding PaymentAmount}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="Paid date" Classes="field-label" />
+                                            <TextBox Text="{Binding PaymentDate}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Months covered" Classes="field-label" />
+                                            <TextBox Text="{Binding PaymentPeriodMonths}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Notes" Classes="field-label" />
+                                    <TextBox Text="{Binding PaymentNotes}" />
+                                    <Button Content="Record payment" Command="{Binding RecordPaymentCommand}"
+                                            IsEnabled="{Binding HasCurrentTenant}" HorizontalAlignment="Left" />
+                                    <TextBlock Text="Recent payment history" Classes="field-label" Margin="0,12,0,4" />
+                                    <ItemsControl ItemsSource="{Binding Payments}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:Payment">
+                                                <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                                                    <TextBlock Text="{Binding PaidDate, StringFormat={}{0:dd MMM yyyy}}"
+                                                               Classes="muted" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Amount, StringFormat={}{0:N2}}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Settings">
+                <StackPanel Margin="16" Spacing="14" MaxWidth="700">
+                    <TextBlock Text="Building settings" Classes="page-title" />
+                    <TextBlock Text="Your application data and attachments are stored locally on this computer."
+                               Classes="muted" TextWrapping="Wrap" />
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="Building name" Classes="field-label" />
+                            <TextBox Text="{Binding BuildingName}" />
+                            <Button Content="Save building settings" Command="{Binding SaveBuildingSettingsCommand}"
+                                    HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="Appearance" Classes="section-title" />
+                            <TextBlock Text="Choose how the application looks on this device." Classes="muted" />
+                            <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme}"
+                                      HorizontalAlignment="Left" MinWidth="180" Margin="0,12,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <Border Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                Padding="14,8" CornerRadius="8" Margin="0,0,0,10"
+                IsVisible="{Binding ShowMessage}">
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+        </Border>
+    </Grid>
 </Window>
